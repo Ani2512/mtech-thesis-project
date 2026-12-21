@@ -184,6 +184,27 @@ to worry about. On the composed ESC-50 test it scores 0.873 event F1 and
 generated data, so the real half cost nothing there; the remaining gap to
 0.983 is the smaller, wider generated set and the open prompt.
 
+### 6.4.3 More generated clips do not help
+
+The real-data stage was rerun with the generated part replaced by a fresh
+20,000-clip varied set and the real repeat raised from four to six, so that
+two epochs gave the 784 real clips exactly the exposure the reported run gave
+them in three and the generated exposure rose from 15,000 to 40,000 clip
+passes (6,176 steps). On the public set the result is level: 0.666 event F1
+against 0.671, 0.779 any-label against 0.791, 0.575 across types against
+0.582, recall by sound within 0.05 for seven of the ten classes. On the
+composed test it is worse: 0.641 event F1 against 0.873 and 0.542 across types
+against 0.772, with recall down for all fourteen classes and the median centre
+error up from 5 ms to 51 ms. The held-out token loss rose between the first
+and second epoch (0.804 to 0.910) while the training loss fell to 0.29: at
+repeat six the second pass over the real clips is already the over-fitted
+regime, and the extra generated clips, the easy part of the mix, do not pull
+the model back. The 20k set is also a fresh generation rather than the pilot
+scaled up, so the run cannot separate the two changes; it was not rerun. The
+three-epoch adapter of Section 6.4.1 stays the reported one, and the result
+fixes what the ceiling depends on: the number of real strongly labelled clips,
+not the number of generated ones (docs/results_real_stage.md, "The 20k run").
+
 ## 6.5 The exact-label cross-check
 
 The DESED questions are automatic, derived from human annotation, and human

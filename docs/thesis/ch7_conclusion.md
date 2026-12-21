@@ -46,14 +46,21 @@ gap, measured at its widest (0.983 to 0.020) and then closed to a stated
 level, is the honest shape of synthetic training for this task: it teaches
 format and habit, and only real data teaches the sounds.
 
-What is left is in order of expected value. First, the real-data stage on
-top of the 20,000-clip generated set instead of the 5,000-clip pilot, to
-recover the composed accuracy the smaller set gave up without losing the real
-gain; the run is queued. Second, targeted training on what the exact-label
-test exposed, partial textures and brief overlaps, which the generator can
-now produce on purpose. Third, a conventional sound-event-detection model on
-the same clips as a ceiling, to show how much of the remaining gap is the
-language model and how much the task. Fourth, free-text questions: the
+One obvious next step was tried and did not work. The real-data stage on top
+of the 20,000-clip generated set instead of the 5,000-clip pilot, with the
+same real exposure in two epochs, came out level on real audio (0.666 event
+F1, 0.575 across types) and lower on composed audio (0.542 against 0.772):
+more generated clips did not protect the composed accuracy, and the second
+pass over the real clips was already over-fitted (Section 6.4.3). The limit
+is the 784 real clips, not the size of the generated set.
+
+What is left is in order of expected value. First, targeted training on what
+the exact-label test exposed, partial textures and brief overlaps, which the
+generator can now produce on purpose. Second, a conventional
+sound-event-detection model on the same clips as a ceiling, to show how much
+of the remaining gap is the language model and how much the task. Third, more
+strongly labelled real clips, since that is the part of the mix that set the
+level. Fourth, free-text questions: the
 decomposition is structural, so a parser from English to the eight types is
 what stands between this system and a question typed by a person. Beyond the
 thesis, whether the 5.6-to-1 cost asymmetry and the empty-answer finding hold

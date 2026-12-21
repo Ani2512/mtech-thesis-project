@@ -159,8 +159,9 @@ token-level eval loss on 115 clips tracked overconfidence, not accuracy, and
 is not a selection criterion here. **The three-epoch adapter stands as the
 reported result.** The trailing check again did nothing (0.644 → 0.644).
 
-Follow-up 1 of the list above is closed; follow-ups 2 (real stage on the 20k
-generated set) and 3 (the hand review) remain.
+Follow-up 1 of the list above is closed; follow-up 2 (real stage on the 20k
+generated set) is closed negative below (2026-11-29), and follow-up 3 (the hand
+review) was replaced by the exact-label test.
 
 ## The exact-label test (2026-11-21): DCASE 2020 synthetic evaluation soundscapes
 
@@ -229,3 +230,56 @@ ESC-50 name (crackling fire 13, mouse click 8, crickets 7, pouring water 7, ...)
 
 The thesis number on real recordings stays the public-set one (0.671 / 0.582);
 this test is its exact-label cross-check, and the cross-check agrees.
+
+## The 20k run (2026-11-29): more generated clips do not help, and the second epoch hurts
+
+Follow-up 2 of the list above. Same recipe as the reported adapter, with the
+generated part replaced by a fresh 20,000-clip varied set (`data/gen_varied20k`,
+10 s clips, 50 classes, open prompt) and the real repeat raised from 4 to 6 so
+that two epochs give the real clips exactly the exposure the reported run gave
+them in three (784 × 6 × 2 = 784 × 4 × 3 = 9,408). The generated exposure goes
+from 15,000 to 40,000 clip passes. Mix 24,704 examples, 6,176 steps, 5.7 h on an
+on-demand L40S after four preemptions of the cheaper VM wasted two days
+(docs/nebius.md). Adapter `runs/lora_real20k` on the VM only; results in
+`runs_nebius_phase3/real20k/`, log `runs_nebius_phase3/logs/nebius_real_20k.log`.
+
+| adapter | real exposures | generated exposures | held-out real: event F1 / ALL | DESED public: event F1 / any-label / ALL | composed test: event F1 / ALL |
+|---|---|---|---|---|---|
+| **reported** (`lora_real`, 5k × 3 epochs, repeat 4) | 9,408 | 15,000 | **0.713 / 0.655** | **0.671 / 0.791 / 0.582** | **0.873 / 0.772** |
+| 20k (`lora_real20k`, 20k × 2 epochs, repeat 6) | 9,408 | 40,000 | 0.688 / 0.636 | 0.666 / 0.779 / 0.575 | 0.641 / 0.542 |
+
+DESED public, every type, 20k adapter: PLAIN 0.677, ORDINAL 0.537, AFTER 0.402,
+BEFORE 0.458, NEXT_AFTER 0.382, WHILE 0.505, NOT_FOLLOWED 0.590, ALL 0.575,
+ABSENT rejection 0.988 (reported: 0.687 / 0.551 / 0.433 / 0.473 / 0.404 / 0.502
+/ 0.577 / 0.582 / 0.993). Recall by sound on the public set is within ±0.05 of
+the reported adapter for every class except alarm (0.46 vs 0.42), running water
+(0.54 vs 0.63) and blender (0.64 vs 0.74). Centre error (46 ms) and length
+ratio (1.006) are unchanged. The trailing check again did nothing (0.666 →
+0.663 at the tuned threshold 0.05; 56 removals, 32 right, 24 wrong).
+
+The composed test is where the run loses. Event F1 falls from 0.873 to 0.641
+and the per-type total from 0.772 to 0.542; recall drops for all fourteen
+classes (clock alarm 0.95 → 0.74, church bells 0.97 → 0.78, train 1.00 → 0.75,
+dog 0.91 → 0.68, footsteps 0.86 → 0.50), the median centre error on the
+composed clips grows from 5 ms to 51 ms, and the sequence types that depend on
+two accurate boundaries fall most (AFTER 0.809 → 0.435, NEXT_AFTER 0.762 →
+0.365, ORDINAL 0.825 → 0.500). Forty thousand passes over generated clips did
+not protect composed accuracy; it ended lower than with fifteen thousand.
+
+The training curve says why. The held-out token loss on the 115 real
+validation clips went 0.804 after epoch 1 → 0.910 after epoch 2 while the
+training loss went to 0.29 (the reported run: 0.77 after its first epoch). With
+the real clips repeated six times per epoch the second pass is already the
+over-fitted regime that the three-epoch run at repeat 4 only reached in its
+third pass, and the extra generated clips, which the model finds easy (they are
+the part of the mix the loss falls on), do not pull it back. Two things are
+confounded here and the run cannot separate them: the 20k set is a fresh
+generation with 10 s clips, not the 5k pilot scaled up, and the repeat changed
+with the epoch count. A controlled version would keep repeat 4 and run the 20k
+set for one epoch with the 5k set's 3-epoch real exposure matched by three
+passes over the real part alone; it was not worth another GPU day for a
+result that at best ties the reported one on real audio.
+
+**The reported adapter stands** (0.671 / 0.582 public, 0.772 composed); the
+20k adapter is not pulled from the VM. Follow-up 2 is closed, negative.
+Follow-up 3 (the hand review) was replaced by the exact-label test above.
